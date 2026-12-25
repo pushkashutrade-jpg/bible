@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bible">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
+<title>Bible</title>
+<link id="ico" rel="apple-touch-icon">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#000;--card:#111;--txt:#f4f2ec;--mut:#85857f;--acc:#e8dfc8;--fs:14px}
+.light{--bg:#f4f2ec;--card:#fff;--txt:#141412;--mut:#77776f;--acc:#514a38}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--txt);font:14px Manrope,-apple-system,sans-serif;padding:calc(env(safe-area-inset-top) + 20px) 16px 150px}
+h1{font-size:32px;font-weight:800;letter-spacing:-1px}
+h2{font-size:22px;margin:20px 0 8px}
+small{color:var(--mut);font-size:11px}
+button,input,select,textarea{font:inherit;color:inherit;border:0;outline:0}
+button{background:var(--card);border-radius:30px;padding:10px 16px;transition:transform .25s cubic-bezier(.3,1.8,.5,1)}
+button:active{transform:scale(.93)}
+input,select,textarea{width:100%;background:var(--card);border-radius:16px;padding:13px;font-size:16px;margin-top:8px}
+.top{display:flex;justify-content:space-between;align-items:center}
+.card{background:var(--card);border-radius:22px;padding:18px;margin-top:8px;animation:in .3s}
+.card b{display:block;font-size:19px;font-weight:800}
+.card p{font-size:13px;margin:6px 0;white-space:pre-wrap;overflow:hidden;max-height:60px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:9px;margin-right:6px}
+.g{background:#69b578}.y{background:#e0bd52}.p{background:#df8ba7}
+nav{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 10px);display:flex;background:var(--card);border-radius:40px;padding:5px}
+nav button{flex:1;font-size:12px;background:none;color:var(--mut)}
+nav .on{background:var(--txt);color:var(--bg)}
+#add{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom) + 76px);width:54px;height:54px;background:var(--acc);color:var(--bg);font-size:26px;padding:0}
+#sheet{position:fixed;inset:0;background:var(--bg);z-index:5;overflow:auto;padding:calc(env(safe-area-inset-top) + 16px) 16px 40px;transform:translateY(105%);visibility:hidden;transition:.3s cubic-bezier(.2,.8,.2,1)}
+#sheet.open{transform:none;visibility:visible}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.row select{flex:1;width:0;margin:0}
+textarea{min-height:240px;font-size:var(--fs)}
+.still *{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@keyframes in{from{opacity:0;transform:translateY(10px)}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div><small id="date"></small><h1>Bible</h1><small>Личный дневник Писания</small></div>
+  <button onclick="settings()" aria-label="Настройки">⚙︎</button>
+</header>
+<input id="q" type="search" placeholder="Поиск: Лука 4" oninput="render()">
+<main id="list"></main>
+<button id="add" onclick="edit()">+</button>
+<nav id="nav"></nav>
+<div id="sheet"></div>
+<script>
+const RAW="Бытие,Быт,50;Исход,Исх,40;Левит,Лев,27;Числа,Чис,36;Второзаконие,Втор,34;Иисус Навин,Нав,24;Судьи,Суд,21;Руфь,Руф,4;1 Царств,1Цар,31;2 Царств,2Цар,24;3 Царств,3Цар,22;4 Царств,4Цар,25;1 Паралипоменон,1Пар,29;2 Паралипоменон,2Пар,36;Ездра,Езд,10;Неемия,Неем,13;Есфирь,Есф,10;Иов,Иов,42;Псалтирь,Пс,150;Притчи,Притч,31;Екклесиаст,Еккл,12;Песнь Песней,Песн,8;Исаия,Ис,66;Иеремия,Иер,52;Плач Иеремии,Плач,5;Иезекииль,Иез,48;Даниил,Дан,12;Осия,Ос,14;Иоиль,Иоил,3;Амос,Ам,9;Авдий,Авд,1;Иона,Ион,4;Михей,Мих,7;Наум,Наум,3;Аввакум,Авв,3;Софония,Соф,3;Аггей,Агг,2;Захария,Зах,14;Малахия,Мал,4;Матфей,Мф,28;Марк,Мк,16;Лука,Лк,24;Иоанн,Ин,21;Деяния,Деян,28;Иакова,Иак,5;1 Петра,1Пет,5;2 Петра,2Пет,3;1 Иоанна,1Ин,5;2 Иоанна,2Ин,1;3 Иоанна,3Ин,1;Иуды,Иуд,1;Римлянам,Рим,16;1 Коринфянам,1Кор,16;2 Коринфянам,2Кор,13;Галатам,Гал,6;Ефесянам,Еф,6;Филиппийцам,Флп,4;Колоссянам,Кол,4;1 Фессалоникийцам,1Фес,5;2 Фессалоникийцам,2Фес,3;1 Тимофею,1Тим,6;2 Тимофею,2Тим,4;Титу,Тит,3;Филимону,Флм,1;Евреям,Евр,13;Откровение,Откр,22";
+const B=RAW.split(';').map(s=>{const[n,a,c]=s.split(',');return{n,a,c:+c}});
+const CAT={g:'Учение',y:'Наставление',p:'Любимое'};
+const $=id=>document.getElementById(id);
+const norm=s=>s.toLowerCase().replace(/ё/g,'е').replace(/[\s.]/g,'');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let D={notes:[],draft:null,set:{theme:'system',size:14,still:false}},tab=0,sort='new',book=null,cur,filter='';
+try{D=JSON.parse(localStorage.bible)||D}catch(e){}
+const save=()=>{try{localStorage.bible=JSON.stringify(D)}catch(e){alert('Не удалось сохранить')}};
+
+function findBook(s){
+  s=norm(s);
+  let i=B.findIndex(b=>norm(b.n)==s||norm(b.a)==s);
+  if(i<0){const m=B.map((b,i)=>i).filter(i=>norm(B[i].n).startsWith(s));if(m.length==1)i=m[0]}
+  return i;
+}
+function parse(s){
+  const m=s.trim().match(/^(.+?)\s*(\d+):(\d+)(?:\s*[–—-]\s*(\d+))?$/);
+  if(!m)return null;
+  const b=findBook(m[1]),c=+m[2],v=+m[3],e=+(m[4]||v);
+  return b>=0&&c>=1&&c<=B[b].c&&v>=1&&e>=v&&e<=176?{b,c,v,e}:null;
+}
+const name=r=>`${B[r.b].n} ${r.c}:${r.v}${r.e>r.v?'–'+r.e:''}`;
+function match(n,q){
+  const m=q.match(/^(.+?)\s*(\d+)$/),b=m?findBook(m[1]):-1;
+  if(b>=0)return n.refs.some(r=>r.b==b&&r.c==+m[2]);
+  return norm(n.refs.map(r=>name(r)+B[r.b].a+r.c+':'+r.v).join()+n.text+(CAT[n.cat]||'')).includes(norm(q));
+}
+const card=n=>`<div class="card" onclick="edit(${+n.id})"><b>${n.pin?'📌 ':''}${n.refs.map(name).join(', ')}</b><p>${esc(n.text)}</p><small>${CAT[n.cat]?`<i class="dot ${n.cat}"></i>${CAT[n.cat]} · `:''}${new Date(n.made).toLocaleDateString('ru',{day:'numeric',month:'long'})}${n.fav?' · ★':''}</small></div>`;
+
+function render(){
+  const q=$('q').value.trim();
+  let a=D.notes.filter(n=>!q||match(n,q));
+  const order=n=>n.refs[0].b*1e6+n.refs[0].c*1000+n.refs[0].v;
+  a.sort({new:(x,y)=>y.made-x.made,upd:(x,y)=>y.upd-x.upd,book:(x,y)=>order(x)-order(y),cat:(x,y)=>(x.cat||'z').localeCompare(y.cat||'z')}[sort]);
+  let h='';
+  if(!D.notes.length&&!q&&tab!=1)h='<div class="card"><b>Начни свой дневник</b><p>Нажми + и запиши первую мысль.</p></div>';
+  else if(q||tab==0)h=`<select onchange="sort=this.value;render()">${[['new','По дате создания'],['upd','По изменению'],['book','По книгам'],['cat','По категориям']].map(([v,t])=>`<option value="${v}" ${v==sort?'selected':''}>${t}</option>`).join('')}</select>`+a.map(card).join('');
+  else if(tab==2){
+    a=a.filter(n=>n.fav&&(!filter||n.cat==filter||n.refs.some(r=>'b'+r.b==filter))).sort((x,y)=>!!y.pin-!!x.pin);
+    const books=[...new Set(D.notes.filter(n=>n.fav).flatMap(n=>n.refs.map(r=>r.b)))];
+    h=`<select onchange="filter=this.value;render()"><option value="">Все</option>${[...Object.entries(CAT),...books.map(i=>['b'+i,B[i].n])].map(([v,t])=>`<option value="${v}" ${v==filter?'selected':''}>${t}</option>`).join('')}</select>`+a.map(card).join('');
+  }else if(book===null){
+    h=B.map((b,i)=>{const k=D.notes.filter(n=>n.refs.some(r=>r.b==i)).length;return(i==0?'<h2>Ветхий Завет</h2>':i==39?'<h2>Новый Завет</h2>':'')+`<div class="card top" onclick="book=${i};render();scrollTo(0,0)"><span>${b.n}</span><small>Записей: ${k}</small></div>`}).join('');
+  }else{
+    const rows=a.flatMap(n=>n.refs.filter(r=>r.b==book).map(r=>({n,r}))).sort((x,y)=>x.r.c-y.r.c||x.r.v-y.r.v);
+    h=`<div class="row"><button onclick="book=null;render()">‹ Книги</button><button onclick="edit(0,${book})">+ Заметка</button></div><h2>${B[book].n}</h2>`+[...new Set(rows.map(x=>x.r.c))].map(c=>`<details open><summary><h2 style="display:inline-block">Глава ${c}</h2></summary>${rows.filter(x=>x.r.c==c).map(x=>card(x.n)).join('')}</details>`).join('');
+  }
+  $('list').innerHTML=h||'<div class="card">Ничего не найдено</div>';
+  $('nav').innerHTML=['Дневник','Книги','Избранное'].map((t,i)=>`<button class="${i==tab?'on':''}" onclick="tab=${i};book=null;$('q').value='';render()">${t}</button>`).join('');
+}
+
+const opts=(n,s)=>Array.from({length:n},(_,i)=>`<option ${i+1==s?'selected':''}>${i+1}</option>`).join('');
+function edit(id,b){
+  const old=D.notes.find(n=>n.id==id);
+  cur=old?{...old,input:old.refs.map(name).join('; ')}:(b==null&&D.draft)||{input:b!=null?B[b].n+' ':'',text:'',cat:''};
+  $('sheet').innerHTML=`<div class="top"><button onclick="close_()">Закрыть</button><button onclick="done()">Готово</button></div>
+  <h2 id="title"></h2>
+  <input id="ref" list="books" placeholder="Лк 4:7; Рим 8:5" value="${esc(cur.input)}" oninput="typing()">
+  <datalist id="books">${B.map(b=>`<option value="${b.n} ">`).join('')}</datalist>
+  <div class="row"><select id="sb" onchange="fill()">${B.map((b,i)=>(i==0?'<optgroup label="Ветхий Завет">':i==39?'</optgroup><optgroup label="Новый Завет">':'')+`<option value="${i}">${b.n}</option>`).join('')}</optgroup></select></div>
+  <div class="row"><select id="sc"></select><select id="sv">${opts(176,1)}</select><select id="se">${opts(176,1)}</select><button onclick="addRef()">Добавить</button></div>
+  <small>Глава · стих от · до</small>
+  <div class="row">${Object.entries(CAT).map(([k,t])=>`<button data-k="${k}" onclick="cur.cat=cur.cat=='${k}'?'':'${k}';typing()"><i class="dot ${k}"></i>${t}</button>`).join('')}</div>
+  <textarea id="tx" placeholder="Твои размышления…" oninput="typing()">${esc(cur.text)}</textarea>
+  ${old?`<div class="row"><button onclick="flag('fav')">★ Избранное</button><button onclick="flag('pin')">📌 Закрепить</button><button onclick="del()">Удалить</button></div>`:''}`;
+  if(b!=null)$('sb').value=b;
+  fill();typing();$('sheet').classList.add('open');
+}
+function fill(){$('sc').innerHTML=opts(B[$('sb').value].c,1)}
+function addRef(){
+  const v=+$('sv').value,e=Math.max(v,+$('se').value);
+  const s=name({b:+$('sb').value,c:+$('sc').value,v,e}),f=$('ref');
+  f.value=parse(f.value.split(';')[0])?f.value+'; '+s:s;typing();
+}
+const refs=()=>$('ref').value.split(';').filter(s=>s.trim()).map(parse);
+function typing(){
+  cur.input=$('ref').value;cur.text=$('tx').value;
+  const r=refs();
+  $('title').textContent=r.length&&r.every(Boolean)?r.map(name).join(', '):'Новая ссылка';
+  document.querySelectorAll('[data-k]').forEach(x=>x.style.outline=x.dataset.k==cur.cat?'1px solid var(--acc)':'none');
+  if(!cur.id){D.draft=cur;save()}
+}
+function done(){
+  const r=refs();
+  if(!r.length||!r.every(Boolean))return alert('Проверь ссылку, например: Лука 4:7');
+  const n={id:cur.id||Date.now(),made:cur.made||Date.now(),upd:Date.now(),refs:r,text:cur.text,cat:cur.cat,fav:cur.fav,pin:cur.pin};
+  const i=D.notes.findIndex(x=>x.id==n.id);
+  i<0?D.notes.push(n):D.notes[i]=n;
+  if(!cur.id)D.draft=null;
+  save();close_();
+}
+function close_(){$('sheet').classList.remove('open');render()}
+function flag(k){cur[k]=!cur[k];done()}
+function del(){if(confirm('Удалить заметку?')){D.notes=D.notes.filter(n=>n.id!=cur.id);save();close_()}}
+
+function apply(){
+  const t=D.set.theme,c=document.documentElement.classList;
+  c.toggle('light',t=='light'||t=='system'&&matchMedia('(prefers-color-scheme:light)').matches);
+  c.toggle('still',D.set.still);
+  document.documentElement.style.setProperty('--fs',D.set.size+'px');
+}
+function settings(){
+  $('sheet').innerHTML=`<button onclick="close_()">Закрыть</button><h2>Настройки</h2>
+  <small>Тема</small><select onchange="set('theme',this.value)">${[['system','Системная'],['dark','Тёмная'],['light','Светлая']].map(([v,t])=>`<option value="${v}" ${v==D.set.theme?'selected':''}>${t}</option>`).join('')}</select>
+  <small>Размер текста заметки</small><input type="range" min="13" max="20" value="${+D.set.size}" oninput="set('size',+this.value)">
+  <div class="row"><button onclick="set('still',!D.set.still)">Анимации вкл/выкл</button><button onclick="exp()">Экспорт</button></div>
+  <small>Импорт копии</small><input type="file" accept=".json" onchange="imp(this.files[0])"><p><small>Bible 1.0.0</small></p>`;
+  $('sheet').classList.add('open');
+}
+function set(k,v){D.set[k]=v;save();apply()}
+function exp(){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));
+  a.download='bible-backup.json';a.click();
+}
+async function imp(f){
+  try{
+    const x=JSON.parse(await f.text());
+    if(!x.notes.every(n=>n.refs.length&&n.refs.every(r=>B[r.b]&&parse(name(r)))&&Number.isFinite(n.id)))throw 0;
+    if(!confirm('Заменить все записи копией?'))return;
+    D={...D,notes:x.notes};save();close_();
+  }catch(e){alert('Файл не подходит')}
+}
+const cv=document.createElement('canvas');cv.width=cv.height=180;
+const g=cv.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,180,180);
+g.strokeStyle='#e8dfc8';g.lineWidth=5;g.beginPath();
+g.moveTo(90,58);g.quadraticCurveTo(65,42,38,52);g.lineTo(38,125);g.quadraticCurveTo(65,115,90,132);
+g.quadraticCurveTo(115,115,142,125);g.lineTo(142,52);g.quadraticCurveTo(115,42,90,58);g.lineTo(90,132);g.stroke();
+$('ico').href=cv.toDataURL();
+$('date').textContent=new Date().toLocaleDateString('ru',{weekday:'long',day:'numeric',month:'long'});
+apply();render();
+</script>
+</body>
+</html>
